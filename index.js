@@ -1,14 +1,38 @@
 const express = require("express");
 const cors = require("cors");
-const db = require("./db");
+const mysql = require("mysql2");
 
 const app = express();
-
 app.use(cors());
 app.use(express.json());
 
-app.post("/checkout", (req, res) => {
-  const { firstName, lastName, phone, address, postalCode, payment } = req.body;
+// 🔹 MySQL (XAMPP) – CLOTHES STORE
+const db = mysql.createConnection({
+  host: "localhost",
+  user: "root",
+  password: "",
+  database: "clothing_store",
+});
+
+db.connect((err) => {
+  if (err) {
+    console.log("❌ Database connection failed");
+  } else {
+    console.log("✅ Connected to clothing_store database");
+  }
+});
+
+
+// 🔹 POST: Checkout API (SAVE ORDER)
+app.post("/api/checkout", (req, res) => {
+  const {
+    firstName,
+    lastName,
+    phone,
+    address,
+    postalCode,
+    paymentMethod,
+  } = req.body;
 
   const sql = `
     INSERT INTO orders
@@ -18,12 +42,35 @@ app.post("/checkout", (req, res) => {
 
   db.query(
     sql,
-    [firstName, lastName, phone, address, postalCode, payment],
+    [firstName, lastName, phone, address, postalCode, paymentMethod],
     (err) => {
-      if (err) return res.status(500).json({ message: "Database error" });
-      res.json({ message: "Order saved successfully" });
+      if (err) {
+        console.log(err);
+        res.status(500).json({ message: "Database error" });
+      } else {
+        res.json({ message: "Clothing order saved successfully" });
+      }
     }
   );
 });
 
-app.listen(5000, () => console.log("Backend running on port 5000"));
+
+// 🔹 GET: Fetch ALL orders
+app.get("/api/orders", (req, res) => {
+  const sql = "SELECT * FROM orders ORDER BY id DESC";
+
+  db.query(sql, (err, results) => {
+    if (err) {
+      console.log(err);
+      res.status(500).json({ message: "Database error" });
+    } else {
+      res.json(results);
+    }
+  });
+});
+
+
+// 🔹 Start server
+app.listen(5000, () => {
+  console.log("🚀 Server running on http://localhost:5000");
+});
